@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoiseMap – Interactive Urban Noise Map</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+
+  <!-- Leaflet Map CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <!-- Project Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=18" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <img class="brand-logo-svg" src="logo.svg" alt="" />
+      </span>
+      <div>
+        <h1>NoiseMap</h1>
+        <p class="subtitle">Interactive Urban Noise Exposure Map &amp; Community Reporting</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="stats-bar">
+        <div class="stat-pill">
+          <span class="stat-label">Reports</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Avg Level</span>
+          <strong id="stat-avg">-- dB</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Loudest Spot</span>
+          <strong id="stat-max">-- dB</strong>
+        </div>
+      </div>
+
+      <a href="index.html" class="btn btn-secondary nav-cta">
+        📊 Back to Dashboard
+      </a>
+    </div>
+  </header>
+
+  <!-- Full-Bleed Interactive 2D Map Page -->
+  <main class="map-layout">
+    <div id="map" role="region" aria-label="Interactive urban noise map"></div>
+
+    <!-- Floating Left Toolbar (under Leaflet zoom controls) -->
+    <div class="map-floating-tools">
+      <button type="button" id="toggle-search-btn" class="map-tool-btn" title="Search place on map" aria-label="Search place">
+        🔍
+      </button>
+      <button type="button" id="toggle-report-btn" class="map-tool-btn map-tool-accent" title="Report noise level" aria-label="Report noise">
+        ＋
+      </button>
+      <button type="button" id="toggle-list-btn" class="map-tool-btn" title="Browse & filter reports" aria-label="Community reports">
+        📋
+      </button>
+    </div>
+
+    <!-- Floating Right Toolbar (under layer switcher) -->
+    <div class="map-right-tools">
+      <button type="button" id="open-about-btn" class="map-tool-btn" title="About & Noise Scale" aria-label="About NoiseMap">
+        ℹ
+      </button>
+      <button type="button" id="toggle-roads-btn" class="map-tool-btn active" title="Toggle estimated road noise (heat map)" aria-label="Toggle road noise">
+        🛣️
+      </button>
+      <button type="button" id="toggle-heat-btn" class="map-tool-btn active" title="Toggle Red Noise Zones" aria-label="Toggle Noise Overlay">
+        🔥
+      </button>
+      <button type="button" id="toggle-pins-btn" class="map-tool-btn" title="Toggle Measurement Pins" aria-label="Toggle Pins">
+        📍
+      </button>
+      <button type="button" id="map-locate-btn" class="map-tool-btn" title="Use my current location" aria-label="Use my location">
+        🎯
+      </button>
+    </div>
+
+    <!-- Floating Search Pill -->
+    <div id="floating-search-box" class="floating-search hidden">
+      <div class="search-row">
+        <input
+          type="text"
+          id="place-search"
+          placeholder="Search place (e.g., Tokha, Patan, Boudha)"
+        />
+        <button type="button" id="search-btn" class="btn btn-primary">Find</button>
+        <button type="button" id="close-search-btn" class="btn btn-secondary" aria-label="Close search">✕</button>
+      </div>
+      <small id="search-status" class="helper-text"></small>
+    </div>
+
+    <!-- Floating Report Noise Drawer -->
+    <aside id="report-drawer" class="floating-drawer hidden" aria-label="Report noise form">
+      <div class="drawer-header">
+        <h2>Report Noise Level</h2>
+        <button type="button" id="close-report-btn" class="btn-link" aria-label="Close form">✕ Close</button>
+      </div>
+      <p class="hint">Click the map, search a place, or use GPS — coordinates fill automatically.</p>
+
+      <form id="noise-form">
+        <div class="form-row">
+          <label for="location-name">Location / Area Name</label>
+          <input
+            type="text"
+            id="location-name"
+            placeholder="Auto-filled or type area name"
+            required
+          />
+        </div>
+
+        <div class="form-row coords-row">
+          <div>
+            <label for="latitude">Latitude (auto)</label>
+            <input type="number" id="latitude" step="any" placeholder="Click map" required />
+          </div>
+          <div>
+            <label for="longitude">Longitude (auto)</label>
+            <input type="number" id="longitude" step="any" placeholder="Click map" required />
+          </div>
+        </div>
+
+        <button type="button" id="gps-btn" class="btn btn-secondary btn-full">
+          📍 Use My Current Location
+        </button>
+
+        <div class="form-row">
+          <div class="label-between">
+            <label for="decibels">Noise Level (dB)</label>
+            <span id="db-badge" class="badge badge-moderate">65 dB · Moderate</span>
+          </div>
+          <input
+            type="range"
+            id="decibels"
+            min="30"
+            max="115"
+            value="65"
+          />
+          <div class="range-labels">
+            <span>30 dB (Quiet)</span>
+            <span>70 dB (Loud)</span>
+            <span>115 dB (Severe)</span>
+          </div>
+          <button type="button" id="mic-btn" class="btn btn-outline btn-full">
+            🎙️ Measure Ambient Noise with Mic
+          </button>
+          <small id="mic-status" class="helper-text"></small>
+        </div>
+
+        <div class="form-row">
+          <label for="source-type">Noise Source</label>
+          <select id="source-type" required>
+            <option value="Traffic">🚗 Traffic / Honking</option>
+            <option value="Construction">🏗️ Construction</option>
+            <option value="Events">📢 Loudspeakers / Events</option>
+            <option value="Industry">🏭 Industrial / Generators</option>
+            <option value="Neighborhood">🏘️ Neighborhood / Commercial</option>
+            <option value="Nature">🌿 Quiet / Park Zone</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="description">Notes (optional)</label>
+          <textarea
+            id="description"
+            rows="2"
+            placeholder="Brief observation (e.g., heavy evening traffic jam)"
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          + Submit Noise Report
+        </button>
+      </form>
+    </aside>
+
+    <!-- Floating Community Reports & Filters Drawer -->
+    <aside id="list-drawer" class="floating-drawer hidden" aria-label="Community reports list">
+      <div class="drawer-header">
+        <h2>Community Reports</h2>
+        <button type="button" id="close-list-btn" class="btn-link" aria-label="Close reports">✕ Close</button>
+      </div>
+      <div style="display:flex; gap:0.75rem; margin-bottom:0.4rem;">
+        <button type="button" id="clear-data-btn" class="btn-link" style="color:#dc2626;">Clear All</button>
+        <button type="button" id="reset-data-btn" class="btn-link">Load Noise-Planet</button>
+      </div>
+      <p id="data-source-note" class="hint" style="margin-bottom:0.6rem;">
+        Live community measurements from Noise-Planet.
+      </p>
+
+      <div class="filters-grid">
+        <select id="filter-level" aria-label="Filter by noise level">
+          <option value="all">All Noise Levels</option>
+          <option value="quiet">Quiet (&lt; 50 dB)</option>
+          <option value="moderate">Moderate (50–69 dB)</option>
+          <option value="loud">Loud (70–84 dB)</option>
+          <option value="severe">Very Loud (85+ dB)</option>
+        </select>
+
+        <select id="filter-source" aria-label="Filter by noise source">
+          <option value="all">All Sources</option>
+          <option value="NoiseCapture">NoiseCapture (Open Data)</option>
+          <option value="Traffic">Traffic</option>
+          <option value="Construction">Construction</option>
+          <option value="Events">Events</option>
+          <option value="Industry">Industry</option>
+          <option value="Neighborhood">Neighborhood</option>
+          <option value="Nature">Quiet / Park</option>
+        </select>
+      </div>
+
+      <ul id="reports-list" class="reports-list"></ul>
+    </aside>
+
+    <!-- Bottom-Left Red Noise Exposure Legend (inspired by reference) -->
+    <div class="noise-red-legend" aria-label="Noise intensity legend">
+      <div class="legend-bar-row">
+        <span class="legend-swatch legend-gradient"></span>
+        <span>Road noise estimate (55 → 80+ dB)</span>
+      </div>
+      <div class="legend-bar-row">
+        <span class="legend-swatch" style="background: #dc2626;"></span>
+        <span>High Noise (75+ dB)</span>
+      </div>
+      <div class="legend-bar-row">
+        <span class="legend-swatch" style="background: #ef4444; opacity: 0.78;"></span>
+        <span>Elevated (60–74 dB)</span>
+      </div>
+      <div class="legend-bar-row">
+        <span class="legend-swatch" style="background: #f87171; opacity: 0.6;"></span>
+        <span>Moderate (&lt; 60 dB)</span>
+      </div>
+      <small id="road-status" class="road-status"></small>
+    </div>
+
+    <!-- Map Overlay Fallback if offline -->
+    <div id="map-fallback" class="map-fallback hidden">
+      <p>Map tiles could not load (check internet connection). Reports still work in the drawer.</p>
+    </div>
+
+    <!-- Bottom-Center Floating Measurement Card -->
+    <div id="map-info-card" class="map-info-card">
+      <div class="info-card-left">
+        <div class="info-coord-row">
+          <span class="coord-badge" aria-hidden="true">⌖</span>
+          <strong id="card-coords">27.7050, 85.3200</strong>
+          <span id="card-place" class="info-place">Click anywhere on map</span>
+        </div>
+        <div class="info-date-row">
+          <span aria-hidden="true">🕒</span>
+          <span id="card-date">Select a zone or click map to inspect noise</span>
+        </div>
+      </div>
+
+      <div class="info-card-right">
+        <span id="card-avg-pill" class="db-pill db-pill-muted">LA50: -- dB</span>
+        <span id="card-laeq-pill" class="db-pill db-pill-muted">LAeq: -- dB</span>
+        <span id="card-samples-pill" class="db-pill db-pill-muted">Samples: --</span>
+        <button type="button" id="card-report-btn" class="btn btn-primary btn-sm">+ Report</button>
+      </div>
+    </div>
+
+    <!-- About & Noise Scale Modal -->
+    <div id="about-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+      <div class="modal-card">
+        <button type="button" id="close-about-btn" class="modal-close" aria-label="Close modal">✕</button>
+        <h2 id="about-title">About the Urban Noise Map</h2>
+        <p class="modal-intro">
+          NoiseMap overlays live community sound measurements from
+          <strong>Noise-Planet (NoiseCapture)</strong>
+          and local reports onto a high-contrast urban map.
+        </p>
+        <p class="modal-intro">
+          Crimson/red zones highlight measured urban noise exposure (<strong>LA50 / LAeq</strong>):
+        </p>
+
+        <div class="scale-list">
+          <div class="scale-row">
+            <span class="scale-bar" style="background: #fca5a5;"></span>
+            <span>&lt; 55 dB (quiet residential / background)</span>
+          </div>
+          <div class="scale-row">
+            <span class="scale-bar" style="background: #f87171;"></span>
+            <span>55–65 dB (busy street / urban activity)</span>
+          </div>
+          <div class="scale-row">
+            <span class="scale-bar" style="background: #ef4444;"></span>
+            <span>65–75 dB (heavy traffic corridor)</span>
+          </div>
+          <div class="scale-row">
+            <span class="scale-bar" style="background: #dc2626;"></span>
+            <span>75+ dB (high noise hotspot / construction / major road)</span>
+          </div>
+        </div>
+
+        <p class="modal-intro">
+          The yellow-to-red <strong>road glow</strong> (🛣️ button) is an <strong>estimate</strong> from OpenStreetMap road types
+          (highways are louder than side streets). It is not a measurement — measured NoiseCapture zones are drawn on top of it.
+        </p>
+
+        <p class="modal-footnote">
+          Click anywhere on the map to inspect live Noise-Planet measurements (<code>LA50</code>, <code>LAeq</code>, sample count), switch basemaps in the top-right, or click <strong>＋</strong> to log your own reading.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Leaflet Map JS + Heatmap Plugin -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+  <script src="shared.js?v=14"></script>
+  <script src="map.js?v=14x"></script>
+</body>
+</html>

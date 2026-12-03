@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NoiseMap – Urban Noise Analytics Dashboard</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css?v=18" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">
+        <img class="brand-logo-svg" src="logo.svg" alt="" />
+      </span>
+      <div>
+        <h1>NoiseMap</h1>
+        <p class="subtitle">Urban Noise Pollution Monitoring &amp; Analytics</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="stats-bar">
+        <div class="stat-pill">
+          <span class="stat-label">Readings</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Avg Level</span>
+          <strong id="stat-avg">-- dB</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Loudest</span>
+          <strong id="stat-max">-- dB</strong>
+        </div>
+      </div>
+
+      <a href="map.html" class="btn btn-primary nav-cta">
+        🗺️ Open Interactive Map
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Content -->
+  <main class="dashboard-view" aria-label="Noise analytics dashboard">
+    <div class="dash-container">
+      <!-- Title + Controls -->
+      <div class="dash-header">
+        <div>
+          <div class="dash-title-row">
+            <h2>Noise Analytics Dashboard</h2>
+            <span id="live-status-pill" class="live-pill">⏳ Connecting live feed...</span>
+          </div>
+          <p class="hint" style="margin-bottom: 0;">
+            Live open data from <strong>Noise-Planet (NoiseCapture)</strong> + community reports. Compare two places or print reports.
+          </p>
+        </div>
+
+        <div class="dash-actions">
+          <select id="live-feed-mode" class="feed-select" aria-label="Live data region">
+            <option value="nepal">All Nepal (Live)</option>
+            <option value="kathmandu">Kathmandu Valley (Live)</option>
+            <option value="global">Global Feed (Latest)</option>
+          </select>
+          <button type="button" id="refresh-live-btn" class="btn btn-secondary" title="Reload live data">
+            🔄 Refresh
+          </button>
+          <button type="button" id="print-report-btn" class="btn btn-outline">
+            🖨️ Print / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Automated WHO Health & Action Insight Banner -->
+      <div id="dash-insight" class="insight-banner">
+        Loading acoustic health assessment...
+      </div>
+
+      <!-- 4 KPI Summary Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue">
+          <span class="kpi-label">Total Readings</span>
+          <strong id="dash-total" class="kpi-value">0</strong>
+          <small id="dash-total-sub" class="kpi-sub">--</small>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <span class="kpi-label">Average Noise (LA50)</span>
+          <strong id="dash-avg" class="kpi-value">-- dB</strong>
+          <small id="dash-avg-sub" class="kpi-sub">WHO daytime limit: 55 dB</small>
+        </div>
+        <div class="kpi-card kpi-red">
+          <span class="kpi-label">Loudest Recorded</span>
+          <strong id="dash-max" class="kpi-value">-- dB</strong>
+          <small id="dash-max-sub" class="kpi-sub">--</small>
+        </div>
+        <div class="kpi-card kpi-green">
+          <span class="kpi-label">Quiet Zones (&lt; 50 dB)</span>
+          <strong id="dash-quiet" class="kpi-value">0</strong>
+          <small id="dash-quiet-sub" class="kpi-sub">0% of total</small>
+        </div>
+      </div>
+
+      <!-- Compare Two Places -->
+      <div class="card compare-card">
+        <div class="compare-header">
+          <div>
+            <h3>⚖️ Compare Two Places</h3>
+            <p class="hint" style="margin-bottom: 0;">
+              Enter any two cities or neighborhoods to compare real Noise-Planet decibel readings side by side.
+            </p>
+          </div>
+          <div class="compare-controls">
+            <input
+              type="text"
+              id="compare-place-a"
+              placeholder="Place A (e.g., Kathmandu)"
+              aria-label="First place to compare"
+            />
+            <span class="compare-vs">vs</span>
+            <input
+              type="text"
+              id="compare-place-b"
+              placeholder="Place B (e.g., Lalitpur, Paris)"
+              aria-label="Second place to compare"
+            />
+            <button type="button" id="compare-btn" class="btn btn-primary">Compare</button>
+          </div>
+        </div>
+        <div id="compare-result" class="compare-result"></div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="dash-grid-2">
+        <div class="card">
+          <h3>Noise Level Distribution</h3>
+          <p class="hint">Measured zones grouped by decibel category</p>
+          <div id="chart-levels" class="bar-chart"></div>
+        </div>
+
+        <div class="card">
+          <h3>WHO Guideline Exposure</h3>
+          <p class="hint">Comparison against WHO 55 dB safe &amp; 70 dB high-risk limits</p>
+          <div id="chart-who" class="bar-chart"></div>
+        </div>
+      </div>
+
+      <!-- Loudest vs Quietest Hotspots -->
+      <div class="dash-grid-2">
+        <div class="card">
+          <h3>🔥 Top 5 Loudest Spots</h3>
+          <p class="hint">Click any spot to inspect it on the map</p>
+          <ul id="top-loudest" class="hotspot-list"></ul>
+        </div>
+
+        <div class="card">
+          <h3>🌿 Top 5 Quietest Spots</h3>
+          <p class="hint">Click any spot to inspect it on the map</p>
+          <ul id="top-quietest" class="hotspot-list"></ul>
+        </div>
+      </div>
+
+      <!-- Searchable Measurements Table -->
+      <div class="card">
+        <div class="section-header" style="flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h3>Measurements Log</h3>
+            <p class="hint" style="margin-bottom: 0;">Click any row to open that spot on the map</p>
+          </div>
+          <div class="dash-table-filters">
+            <input
+              type="text"
+              id="dash-search"
+              placeholder="Search location or source..."
+              aria-label="Search measurements"
+            />
+            <select id="dash-filter" aria-label="Filter table by noise level">
+              <option value="all">All Levels</option>
+              <option value="quiet">Quiet (&lt; 50 dB)</option>
+              <option value="moderate">Moderate (50–69 dB)</option>
+              <option value="loud">Loud (70–84 dB)</option>
+              <option value="severe">Very Loud (85+ dB)</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="dash-table">
+            <thead>
+              <tr>
+                <th>Location</th>
+                <th>LA50</th>
+                <th>LAeq</th>
+                <th>Category</th>
+                <th>Source</th>
+                <th>Samples</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="dash-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="shared.js?v=14"></script>
+  <script src="dashboard.js?v=10x"></script>
+</body>
+</html>
